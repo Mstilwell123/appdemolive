@@ -36,7 +36,7 @@ export default async function CheckoutPreviewPage({ searchParams }: { searchPara
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <strong>Preview mode.</strong> No card is collected, no charge is made and nothing is saved. Real payment will go through Stripe once it&apos;s connected.
+        <strong>Preview mode.</strong> No card is collected, no charge is made and nothing is saved. Real payment goes through Whop&apos;s secure checkout.
       </div>
       <CheckoutPreview prices={prices} initialFormat={initial} priceSource={source} />
     </main>

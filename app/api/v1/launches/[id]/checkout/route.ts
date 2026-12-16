@@ -7,8 +7,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST /api/v1/launches/:id/checkout
- * Creates a Stripe Checkout Session for the launch's locked price and a pending order, then returns
- * the hosted checkout URL. Auth and launch ownership are checked server-side in startCheckout.
+ * Creates a hosted checkout for the launch's locked price and a pending order, then returns
+ * the checkout URL. New checkouts use Whop unless CHECKOUT_PROVIDER=stripe. Auth and launch
+ * ownership are checked server-side in startCheckout.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

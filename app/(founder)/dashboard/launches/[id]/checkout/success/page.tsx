@@ -6,16 +6,18 @@ import { getCheckoutOrder } from "@/services/launch-setup";
 
 export const dynamic = "force-dynamic";
 
-/** Shown after Stripe Checkout. It only displays the order; the verified webhook is what marks it paid. */
-export default async function CheckoutSuccessPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ session_id?: string }> }) {
+/** Shown after hosted checkout. It only displays the order; the verified webhook is what marks it paid. */
+export default async function CheckoutSuccessPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ session_id?: string; order_id?: string }> }) {
   const { id } = await params;
-  const { session_id: sessionId } = await searchParams;
+  const { session_id: sessionId, order_id: orderId } = await searchParams;
   const back = `/dashboard/launches/${id}`;
-  if (!uuidSchema.safeParse(id).success || !sessionId || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) {
+  const sessionOk = Boolean(sessionId && /^(cs_|ch_)[A-Za-z0-9_]+$/.test(sessionId));
+  const orderOk = Boolean(orderId && uuidSchema.safeParse(orderId).success);
+  if (!uuidSchema.safeParse(id).success || (!sessionOk && !orderOk)) {
     return <LoadError what="this checkout" />;
   }
-  const self = `${back}/checkout/success?session_id=${sessionId}`;
-  const order = await load(self, () => getCheckoutOrder(id, sessionId));
+  const self = orderOk ? `${back}/checkout/success?order_id=${orderId}` : `${back}/checkout/success?session_id=${sessionId}`;
+  const order = await load(self, () => getCheckoutOrder(id, orderOk ? { orderId } : { sessionId }));
   if (!order) return <LoadError what="this checkout" />;
 
   return (
@@ -28,8 +30,8 @@ export default async function CheckoutSuccessPage({ params, searchParams }: { pa
           </div>
         ) : (
           <div className="space-y-2">
-            <p className="text-lg font-semibold text-slate-900">Thanks! We&apos;re confirming your payment with Stripe.</p>
-            <p className="text-sm text-slate-600">This usually takes a few seconds. Your launch stays on hold until Stripe confirms the {money(order.amount, order.currency)} payment.</p>
+            <p className="text-lg font-semibold text-slate-900">Thanks! We&apos;re confirming your payment.</p>
+            <p className="text-sm text-slate-600">This usually takes a few seconds. Your launch stays on hold until the {money(order.amount, order.currency)} payment is confirmed.</p>
             <Link href={self} className="text-sm font-medium text-indigo-700 underline">Check again</Link>
           </div>
         )}

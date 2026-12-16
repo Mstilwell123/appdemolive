@@ -3,7 +3,7 @@ import { Panel, buttonClass } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
-/** Stripe sends the founder here when they leave Checkout without paying. Nothing is charged. */
+/** Hosted checkout sends the founder here when they leave without paying. Nothing is charged. */
 export default async function CheckoutCancelPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
