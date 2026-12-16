@@ -1,5 +1,8 @@
 # Stripe checkout (test mode)
 
+New checkouts go to Whop (`CHECKOUT_PROVIDER` unset or `whop`). This Stripe flow stays available:
+set `CHECKOUT_PROVIDER=stripe`, and leave this webhook deployed. See [WHOP_CHECKOUT.md](WHOP_CHECKOUT.md).
+
 A founder pays for a launch on Stripe's hosted Checkout page. The launch stays in
 `LAUNCH_TYPE_SELECTED` until Stripe's signed webhook confirms payment; only then does it move to
 `PREPARATION`. The redirect back from Stripe is never treated as proof of payment.

@@ -39,4 +39,6 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 Stripe checkout setup, env vars and local webhook testing: [docs/STRIPE_CHECKOUT.md](docs/STRIPE_CHECKOUT.md).
 
+Whop is the checkout for new launches. Stripe payments and webhooks stay in place: [docs/WHOP_CHECKOUT.md](docs/WHOP_CHECKOUT.md).
+
 AI launch preparation (strategy, customer questions, run-of-show), provenance and OpenAI setup: [docs/AI.md](docs/AI.md).

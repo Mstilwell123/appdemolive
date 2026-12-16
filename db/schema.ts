@@ -402,7 +402,7 @@ export const launch_payments = pgTable("launch_payments", {
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	unique("launch_payments_provider_payment_id_key").on(table.provider_payment_id),
-	check("launch_payments_provider_check", sql`provider = 'stripe'::text`),
+	check("launch_payments_provider_check", sql`provider = ANY (ARRAY['stripe'::text, 'whop'::text])`),
 	check("launch_payments_amount_check", sql`amount >= 0`),
 	check("launch_payments_currency_check", sql`currency ~ '^[a-z]{3}$'::text`),
 	check("launch_payments_status_check", sql`status = ANY (ARRAY['succeeded'::text, 'refunded'::text, 'failed'::text])`),
@@ -427,6 +427,13 @@ export const launch_orders = pgTable("launch_orders", {
 	check("launch_orders_currency_check", sql`currency ~ '^[a-z]{3}$'::text`),
 	check("launch_orders_check", sql`(status = 'paid'::text) = (paid_at IS NOT NULL)`),
 ]);
+
+/** Whop Standard Webhooks delivery ids. A second insert of the same webhook-id is a duplicate. */
+export const whop_webhook_events = pgTable("whop_webhook_events", {
+	webhook_id: text().primaryKey().notNull(),
+	event_type: text().notNull(),
+	received_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
 
 export const ai_runs = pgTable("ai_runs", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

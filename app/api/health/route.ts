@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/env";
-import { checkOpenAIKey, getProviders } from "@/services/providers";
+import { checkOpenAIKey, getProviders, getStripeBilling, getWhopBilling } from "@/services/providers";
 import { getStorage } from "@/integrations/storage";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,8 @@ export async function GET() {
       distribution: p.distribution.name,
       dm: p.dm.name,
       billing: p.billing.name,
+      stripe: getStripeBilling().name,
+      whop: getWhopBilling().name,
     },
   });
 }

@@ -10,6 +10,7 @@ import { mockDistributionProvider } from "@/integrations/distribution/mock";
 import { mockDmProvider } from "@/integrations/dm/mock";
 import { mockBillingService } from "@/integrations/billing/mock";
 import { createStripeBillingService } from "@/integrations/billing/stripe";
+import { createWhopBillingService } from "@/integrations/billing/whop";
 import { createOpenAIService } from "@/integrations/ai/openai";
 
 /**
@@ -28,17 +29,58 @@ export function getProviders(): {
     broadcast: mockBroadcastProvider,
     distribution: mockDistributionProvider,
     dm: mockDmProvider,
-    billing: billing(),
+    billing: checkoutBilling(),
   };
 }
 
 let stripeBilling: BillingService | null = null;
-function billing(): BillingService {
+/** Stripe stays available for its webhook even when new checkouts go to Whop. */
+export function getStripeBilling(): BillingService {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return mockBillingService;
   if (key.startsWith("sk_live_") && process.env.ALLOW_LIVE_PAYMENTS !== "true") return mockBillingService; // live money needs an explicit switch
   stripeBilling ??= createStripeBillingService(key, process.env.STRIPE_WEBHOOK_SECRET ?? null);
   return stripeBilling;
+}
+
+let whopBilling: BillingService | null = null;
+let whopConfigWarned = false;
+/**
+ * Whop checkout. No API key (or an incomplete sandbox/production setup) uses the labeled mock,
+ * the same way Stripe does when STRIPE_SECRET_KEY is absent.
+ */
+export function getWhopBilling(): BillingService {
+  const apiKey = process.env.WHOP_API_KEY;
+  if (!apiKey) return mockBillingService;
+  const environment = process.env.WHOP_ENVIRONMENT;
+  const accountId = process.env.WHOP_ACCOUNT_ID;
+  if ((environment !== "sandbox" && environment !== "production") || !accountId) {
+    if (!whopConfigWarned) {
+      whopConfigWarned = true;
+      console.error(JSON.stringify({ level: "error", msg: "whop_billing_misconfigured", environment: environment === "sandbox" || environment === "production" ? environment : "unset", account: Boolean(accountId) }));
+    }
+    return mockBillingService;
+  }
+  whopBilling ??= createWhopBillingService({
+    apiKey,
+    environment,
+    accountId,
+    plans: {
+      founder_demo: process.env.WHOP_PLAN_FOUNDER_DEMO || undefined,
+      cohosted_launch: process.env.WHOP_PLAN_COHOSTED || undefined,
+    },
+    webhookSecret: process.env.WHOP_WEBHOOK_SECRET ?? null,
+  });
+  return whopBilling;
+}
+
+/**
+ * New checkouts. CHECKOUT_PROVIDER=stripe keeps Stripe Checkout; anything else, including an
+ * unset flag, sends the buyer to Whop. Stripe webhooks do not use this — they call getStripeBilling.
+ */
+function checkoutBilling(): BillingService {
+  if (process.env.CHECKOUT_PROVIDER === "stripe") return getStripeBilling();
+  return getWhopBilling();
 }
 
 let openai: AIService | null = null;

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { buttonClass } from "@/components/ui";
 
-/** Buy button: asks the server for a Stripe Checkout URL, then sends the browser there. */
+/** Buy button: asks the server for a hosted checkout URL, then sends the browser there. */
 export function CheckoutButton({ launchId, label }: { launchId: string; label: string }) {
   const [state, setState] = useState<"idle" | "loading" | "redirecting">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function CheckoutButton({ launchId, label }: { launchId: string; label: s
   return (
     <div className="flex flex-col items-end gap-2">
       <button type="button" onClick={onClick} disabled={state !== "idle"} aria-busy={state !== "idle"} className={buttonClass}>
-        {state === "idle" ? label : state === "loading" ? "Opening checkout…" : "Redirecting to Stripe…"}
+        {state === "idle" ? label : state === "loading" ? "Opening checkout…" : "Redirecting to checkout…"}
       </button>
       {error && <p role="alert" className="max-w-xs text-right text-sm text-red-700">{error}</p>}
     </div>

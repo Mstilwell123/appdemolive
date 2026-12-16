@@ -151,7 +151,7 @@ export async function getLaunchDetail(launchId: string) {
       .orderBy(desc(launch_state_history.created_at)),
     db.select({ launch_type: launch_prices.launch_type, amount: launch_prices.amount, currency: launch_prices.currency }).from(launch_prices).orderBy(asc(launch_prices.amount)),
     db
-      .select({ id: launch_payments.id, status: launch_payments.status, amount: launch_payments.amount, currency: launch_payments.currency, created_at: launch_payments.created_at })
+      .select({ id: launch_payments.id, provider: launch_payments.provider, status: launch_payments.status, amount: launch_payments.amount, currency: launch_payments.currency, created_at: launch_payments.created_at })
       .from(launch_payments)
       .where(eq(launch_payments.launch_id, launchId)),
   ]);
@@ -246,8 +246,8 @@ export async function removeGoal(goalId: string) {
 }
 
 /**
- * C2: payment unlocks preparation. Opens Stripe Checkout for the launch's locked price. The redirect
- * back is never proof of payment; only the verified webhook records it (services/billing.ts).
+ * C2: payment unlocks preparation. Opens hosted checkout (Whop, or Stripe when CHECKOUT_PROVIDER=stripe)
+ * for the launch's locked price. The redirect back is never proof of payment; only the verified webhook records it.
  */
 export async function startCheckout(launchId: string, origin: string) {
   const { db, orgId, user } = await requireFounder();
@@ -268,7 +268,9 @@ export async function startCheckout(launchId: string, origin: string) {
   const appName = launch.app_name ?? "your app";
   const format = LAUNCH_TYPE_LABELS[launch.launch_type as LaunchType];
   const orderId = randomUUID();
-  const { checkoutUrl, providerSessionId } = await getProviders().billing.createLaunchCheckout({
+  const billing = getProviders().billing;
+  const onWhop = billing.name.startsWith("whop");
+  const { checkoutUrl, providerSessionId } = await billing.createLaunchCheckout({
     orderId,
     organizationId: launch.organization_id,
     launchId,
@@ -277,8 +279,11 @@ export async function startCheckout(launchId: string, origin: string) {
     currency: launch.currency,
     productName: `AppDemo.live ${format}: ${appName}`,
     customerEmail: user.email ?? null,
-    // Stripe fills in {CHECKOUT_SESSION_ID}; the success page only displays status, it never marks anything paid.
-    successUrl: `${origin}/dashboard/launches/${launchId}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+    // Stripe fills in {CHECKOUT_SESSION_ID}. Whop redirects to the order id we already know.
+    // The success page only displays status; it never marks anything paid.
+    successUrl: onWhop
+      ? `${origin}/dashboard/launches/${launchId}/checkout/success?order_id=${orderId}`
+      : `${origin}/dashboard/launches/${launchId}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${origin}/dashboard/launches/${launchId}/checkout/cancel`,
   });
 
@@ -306,12 +311,15 @@ export async function cancelLaunch(launchId: string) {
 export { applyTransition };
 
 /** Reads one checkout order for the success page, limited to the founder's organization. */
-export async function getCheckoutOrder(launchId: string, sessionId: string) {
+export async function getCheckoutOrder(launchId: string, lookup: { sessionId?: string; orderId?: string }) {
   const { db, orgId } = await requireFounder();
+  const match = lookup.orderId
+    ? eq(launch_orders.id, lookup.orderId)
+    : eq(launch_orders.stripe_session_id, lookup.sessionId ?? "");
   const [order] = await db
     .select({ id: launch_orders.id, status: launch_orders.status, amount: launch_orders.amount, currency: launch_orders.currency, created_at: launch_orders.created_at, paid_at: launch_orders.paid_at })
     .from(launch_orders)
-    .where(and(eq(launch_orders.launch_id, launchId), eq(launch_orders.stripe_session_id, sessionId), eq(launch_orders.organization_id, orgId)));
+    .where(and(eq(launch_orders.launch_id, launchId), match, eq(launch_orders.organization_id, orgId)));
   if (!order) throw new AppError("NOT_FOUND", "Order not found");
   return order as { id: string; status: "pending" | "paid"; amount: number; currency: string; created_at: string; paid_at: string | null };
 }

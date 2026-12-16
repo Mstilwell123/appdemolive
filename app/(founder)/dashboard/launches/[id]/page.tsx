@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LaunchStepsNav } from "@/components/launch-steps-nav";
 import { AVAILABLE_STEPS } from "@/lib/launch-steps";
 import { CheckoutButton } from "@/components/checkout-button";
+import { isLaunchPaid } from "@/integrations/billing/paid";
 import { LaunchPlan } from "@/components/launch-plan";
 import { SetupNotice } from "@/components/setup-notice";
 import { ErrorBanner, LaunchStatusBadge, LoadError, Panel, TextArea, TextField, buttonClass, inputClass, money, secondaryButtonClass, when } from "@/components/ui";
@@ -41,7 +42,7 @@ export default async function LaunchPage({ params, searchParams }: { params: Pro
   const canPickFormat = status === "QUALIFIED" || status === "LAUNCH_TYPE_SELECTED";
   const goalsLocked = GOALS_LOCKED.includes(status);
   const detailsLocked = ["LIVE", "COMPLETED", "CANCELLED"].includes(status);
-  const paid = d.payments.some((p) => p.status === "succeeded");
+  const paid = isLaunchPaid(d.payments);
 
   return (
     <div className="space-y-6">
@@ -148,7 +149,7 @@ export default async function LaunchPage({ params, searchParams }: { params: Pro
               </dl>
             </div>
             <div className="flex items-start justify-between gap-4">
-              <p className="text-sm text-slate-600">Your launch is held until payment is confirmed. You&apos;ll pay on Stripe&apos;s secure checkout page.</p>
+              <p className="text-sm text-slate-600">Your launch is held until payment is confirmed. You&apos;ll pay on a secure checkout page.</p>
               <CheckoutButton launchId={id} label={`Pay ${money(l.price_amount, l.currency)}`} />
             </div>
           </div>

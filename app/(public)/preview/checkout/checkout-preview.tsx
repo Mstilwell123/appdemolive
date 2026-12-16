@@ -151,7 +151,7 @@ export function CheckoutPreview({ prices, initialFormat, priceSource }: { prices
                 {people.moderatorNotes && (<><dt className="text-slate-500">Moderator notes</dt><dd className="whitespace-pre-wrap">{people.moderatorNotes}</dd></>)}
               </dl>
               <div className="rounded-md border border-dashed border-slate-300 p-4 text-slate-600">
-                Payment: in the live app you&apos;ll be sent to Stripe&apos;s secure checkout page here. The preview skips it and never asks for card details.
+                Payment: in the live app you&apos;ll be sent to Whop&apos;s secure checkout page here. The preview skips it and never asks for card details.
               </div>
               <label className="flex items-start gap-2"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1" />
                 <span>I understand this is a preview and no payment will be taken.</span></label>

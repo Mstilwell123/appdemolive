@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { AppError } from "@/domain/errors";
-import { getProviders } from "@/services/providers";
+import { getStripeBilling } from "@/services/providers";
 import { handleBillingEvent } from "@/services/billing";
 
 export const dynamic = "force-dynamic";
 
-/** Stripe webhook (PRD §96). The raw body is verified against the signing secret before anything is written. */
+/**
+ * Stripe webhook (PRD §96). Stays on the Stripe adapter when new checkouts use Whop.
+ * The raw body is verified against the signing secret before anything is written.
+ */
 export async function POST(request: Request) {
-  const billing = getProviders().billing;
+  const billing = getStripeBilling();
   if (billing.name === "mock") return NextResponse.json({ error: "PROVIDER_UNAVAILABLE" }, { status: 503 });
   const raw = await request.text();
   try {

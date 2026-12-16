@@ -26,11 +26,24 @@ export interface BillingService {
     successUrl: string;
     cancelUrl: string;
   }): Promise<{ checkoutUrl: string; providerSessionId: string }>;
-  /** Verifies the provider signature and returns a normalized event, or throws. */
-  verifyWebhook(rawBody: string, signature: string | null): Promise<BillingEvent>;
+  /**
+   * Verifies the provider signature and returns a normalized event, or throws.
+   * Whop passes webhook-id and webhook-timestamp in `context`; Stripe uses `signature` alone.
+   */
+  verifyWebhook(rawBody: string, signature: string | null, context?: WebhookVerifyContext): Promise<BillingEvent>;
 }
 
+export interface WebhookVerifyContext {
+  webhookId?: string | null;
+  timestamp?: string | null;
+  /** Milliseconds since epoch. Tests pin this; production uses Date.now(). */
+  now?: number;
+}
+
+export type BillingProvider = "stripe" | "whop";
+
 export type BillingEvent =
-  | { type: "payment.succeeded"; eventId: string; sessionId: string; orderId: string | null; launchId: string; organizationId: string; providerPaymentId: string; amount: number; currency: string }
+  | { type: "payment.succeeded"; eventId: string; sessionId: string; orderId: string | null; launchId: string; organizationId: string; providerPaymentId: string; amount: number; currency: string; provider?: BillingProvider }
   | { type: "payment.refunded"; eventId: string; providerPaymentId: string }
+  | { type: "payment.disputed"; eventId: string; providerPaymentId: string }
   | { type: "ignored"; eventId: string; reason: string };
